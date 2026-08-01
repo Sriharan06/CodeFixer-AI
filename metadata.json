@@ -1,0 +1,6 @@
+{
+  "name": "CodeFixer AI",
+  "description": "AI-powered code debugging, optimization, and generation assistant with interactive editor, step-by-step reasoning, bilingual support, and saved chat history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
