@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'path';
+import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
@@ -352,9 +353,22 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
+    console.log('Production mode detected.');
+    console.log('Current working directory (cwd):', process.cwd());
+    console.log('Looking for static files at:', distPath);
+    if (fs.existsSync(distPath)) {
+      console.log('Dist directory exists. Contents:', fs.readdirSync(distPath));
+    } else {
+      console.error('ERROR: Dist directory does NOT exist at:', distPath);
+    }
+    
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+      const htmlPath = path.join(distPath, 'index.html');
+      if (!fs.existsSync(htmlPath)) {
+        console.error('ERROR: index.html not found at:', htmlPath);
+      }
+      res.sendFile(htmlPath);
     });
   }
 
