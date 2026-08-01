@@ -363,4 +363,9 @@ async function startServer() {
   });
 }
 
-startServer();
+// Only start standalone server if not on Vercel
+if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  startServer();
+}
+
+export default app;
