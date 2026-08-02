@@ -11,9 +11,13 @@ dotenv.config();
 const app = express();
 const PORT = 3000;
 
-app.use(express.json());
-
-// In-memory session & chat history storage
+// Express URL Normalization middleware for Serverless & Vercel rewrites
+app.use((req, res, next) => {
+  if (req.url && !req.url.startsWith('/api/') && req.url !== '/api') {
+    req.url = '/api' + (req.url.startsWith('/') ? '' : '/') + req.url;
+  }
+  next();
+});
 let userAccounts: any[] = [
   {
     id: 'usr-dev-1',
