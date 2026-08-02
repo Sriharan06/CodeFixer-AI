@@ -9,15 +9,11 @@ import { getLanguageFallbackResult } from './src/utils/languageFallbacks';
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
-// Express URL Normalization middleware for Serverless & Vercel rewrites
-app.use((req, res, next) => {
-  if (req.url && !req.url.startsWith('/api/') && req.url !== '/api') {
-    req.url = '/api' + (req.url.startsWith('/') ? '' : '/') + req.url;
-  }
-  next();
-});
+app.use(express.json());
+
+// In-memory session & chat history storage
 let userAccounts: any[] = [
   {
     id: 'usr-dev-1',
@@ -255,7 +251,7 @@ ${code || ''}
   } catch (error: any) {
     console.warn('[Gemini API Call Failed] Falling back to local diagnostic engine:', error?.message);
     const fallbackResult = getLanguageFallbackResult(targetLang as any, mode || 'fix', code, problemStatement);
-    res.json({ success: true, result: fallbackResult, isFallback: true });
+    return res.json({ success: true, result: fallbackResult, isFallback: true });
   }
 });
 
@@ -349,40 +345,38 @@ app.delete('/api/history/:id', (req, res) => {
 
 // Vite & Static Server Setup
 async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
+  let distPath = path.join(process.cwd(), 'dist');
+  if (fs.existsSync(path.join(__dirname, 'index.html'))) {
+    distPath = __dirname;
+  } else if (fs.existsSync(path.join(process.cwd(), 'dist', 'index.html'))) {
+    distPath = path.join(process.cwd(), 'dist');
+  }
+
+  const hasDist = fs.existsSync(path.join(distPath, 'index.html'));
+  const isProduction = process.env.NODE_ENV === 'production' || hasDist;
+
+  if (!isProduction) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    console.log('Production mode detected.');
-    console.log('Current working directory (cwd):', process.cwd());
-    console.log('Looking for static files at:', distPath);
-    if (fs.existsSync(distPath)) {
-      console.log('Dist directory exists. Contents:', fs.readdirSync(distPath));
-    } else {
-      console.error('ERROR: Dist directory does NOT exist at:', distPath);
-    }
-    
+    console.log('Production mode active. Serving compiled dist folder from:', distPath);
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       const htmlPath = path.join(distPath, 'index.html');
-      if (!fs.existsSync(htmlPath)) {
-        console.error('ERROR: index.html not found at:', htmlPath);
-      }
       res.sendFile(htmlPath);
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`CodeFixer-AI server running on http://localhost:${PORT}`);
+    console.log(`CodeFixer-AI server running on port ${PORT}`);
   });
 }
 
 // Only start standalone server if not on Vercel
-if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+if (!process.env.VERCEL) {
   startServer();
 }
 
